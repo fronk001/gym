@@ -28,12 +28,11 @@ the last real workout's; the others are one tap away.
 sets, group?, isNew?, note? }] }` (`pendingPlan`). Until a workout laid out
 from it is finished (the session's `fromPlan` = the plan's `since`; a workout
 done in an older copy of the app that never saw the plan doesn't count),
-starting that day lays out the plan instead of copying the last workout:
+starting that day lays it out as it stands:
 numbers from each exercise's last time (its last n
 sets, or the last one repeated; none = empty sets), `isNew` items wear a green
 "New" chip, the note is the item's own. Home shows "New plan · n new
-exercises". The finished workout is then "last time" as always, so the next one
-copies it without the marks. Plans reach Fred's live log through
+exercises". After that the plan still decides exercises and sets (see Data model), without the marks. Plans reach Fred's live log through
 `core/migrate.js` (Life Hub's pattern: pure, idempotent, bump VERSION; only a
 log that has `incline-db-chest-press`, so not the demo or an empty log).
 Step 2 = the **efficient plan** from Fred's routine review (Life Hub's memory,
@@ -45,6 +44,11 @@ himself (⋯ → "Superset with next" / "Leave superset", copied to the next
 workout). Step 3 swaps a paired plan for `UNPAIRED` unless a workout was
 already started from it (his Legs of 27 Oct was: that day kept its pairs).
 Without pairs the plan is about 69 min a visit (3 min a set), Fred's choice.
+Step 4 (6 Dec 2026, `PUSH_DEC`): push day's **DB shoulder press** (3 sets, 8-12
+reps, marked New) replaces the military press Fred had re-added and was stuck
+on (25 kg x 8 since 6 Oct); rope pushdowns out, overhead extension 3 -> 2, so
+still 24 sets. Fred's rep method: work up to the top of the range, then add
+weight; heavy compounds 8-12, small exercises up to 15.
 
 ## Run
 
@@ -115,8 +119,17 @@ Screens by hash: `#/` home, `#/w/<session id>`, `#/history`, `#/x/<exercise id>`
   An open workout from an earlier day is finished as it stood (`closeStale`).
 - `archive: true` = the 2022 Notes log: browsable, its own "best in 2022",
   never "last time" while a real one exists, never in the rotation or PRs.
-- Starting a day copies the last real workout of that type: exercises,
+- Starting a day **with a plan** (all three have one): the plan decides the
+  exercises and the number of sets, so a planned exercise or set skipped once
+  is back next time (Fred, 6 Dec 2026: skipping used to drop it for good, and
+  face pulls, calves and the hamstring curl quietly fell out). The last workout
+  of the type decides order and supersets; an exercise Fred added that isn't in
+  the plan stays while he keeps doing it. A planned exercise missing from the
+  last workout goes back after its predecessor in the plan (after that one's
+  superset). Numbers from each exercise's last time (`fromPlan()` in workout.js).
+  A day **without** a plan copies the last real workout of that type: exercises,
   order, supersets, set values (not notes). An item with no sets gets one empty set to tick.
+  So changing a day for good means changing its plan (a migrate step for now).
 - Exercise: `setting` (machine setting, shown as a chip), `note` (standing),
   `rest` (seconds, default 90), `kind: 'assisted'` (less kg is harder: PRs invert).
 - PR = a set whose Epley score (kg × (1 + reps/30)) beats every earlier real

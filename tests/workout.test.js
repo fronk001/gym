@@ -236,8 +236,44 @@ test('a new plan lays out the next workout of its day, new exercises marked, unt
   const b = W.finishWorkout(W.toggleSet(W.toggleSet(a, 'p', 0, 0, T0), 'p', 1, 0, T0), 'p', T0 + 1);
   eq(W.pendingPlan(b, 'push'), null, 'used up once a workout of the day is done');
   const c = W.startWorkout(b, { type: 'push', day: '2026-10-19', now: T0, id: 'q' });
-  eq(c.sessions.q.items.map((it) => [it.ex, it.group, !!it.isNew, it.note || '']), [['incline', 'p1', false, ''], ['calves', 'p1', false, '']],
-    'the next one copies the last as always, without the New marks and notes');
+  eq(c.sessions.q.items.map((it) => [it.ex, it.group, !!it.isNew, it.note || '']),
+    [['incline', 'p1', false, ''], ['calves', 'p1', false, ''], ['bench', undefined, false, ''], ['bent', undefined, false, '']],
+    'the next one: the last one’s pairs, the plan’s exercises, without the New marks and notes');
+  eq(c.sessions.q.fromPlan, undefined, 'not laid out from a new plan');
+});
+
+test('with a plan, an exercise or set skipped once is back the next time', () => {
+  let s = log();
+  s.exercises.calves = { name: 'Standing Calf Raises' };
+  s.exercises.press = { name: 'Military Press' };
+  s.types.find((t) => t.id === 'push').plan = { since: '2026-10-01', items: [
+    { ex: 'incline', sets: 3 }, { ex: 'fly', sets: 2 }, { ex: 'bent', sets: 2 }, { ex: 'calves', sets: 2 },
+  ] };
+  // The last push (11 Oct): incline, then fly + bent as a superset; no calves.
+  // Fred added military press at the start and did one incline set fewer.
+  s.sessions['2026-10-11~a'].items.unshift({ ex: 'press', sets: [{ r: 8, kg: 25 }] });
+  s.sessions['2026-10-11~a'].items[1].sets.pop();
+  s.sessions['2026-10-11~a'].fromPlan = '2026-10-01';
+  eq(W.pendingPlan(s, 'push'), null);
+  s = W.startWorkout(s, { type: 'push', day: '2026-10-16', now: T0, id: 'n' });
+  const x = s.sessions.n;
+  eq(x.items.map((it) => [it.ex, it.group]), [['press', undefined], ['incline', undefined], ['fly', 'g1'], ['bent', 'g1'], ['calves', undefined]],
+    'his order and superset; his extra exercise stays; the skipped calves come back after the pair');
+  eq(x.items[1].sets.map((st) => [st.r, st.kg]), [[15, 20], [12, 22], [12, 22]], 'the plan’s 3 sets, numbers from last time');
+  eq(x.items[4].sets, [{ done: false }, { done: false }], 'never done: empty sets');
+  eq(x.items[0].sets, [{ r: 8, kg: 25, done: false }]);
+  // Skip the extra exercise and fly: the extra is gone, fly comes back (bent alone: no superset).
+  s = W.toggleSet(W.toggleSet(W.toggleSet(s, 'n', 1, 0, T0), 'n', 3, 0, T0), 'n', 4, 0, T0);
+  s = W.finishWorkout(s, 'n', T0 + 1);
+  eq(s.sessions.n.items.map((it) => it.ex), ['incline', 'bent', 'calves']);
+  s = W.startWorkout(s, { type: 'push', day: '2026-10-19', now: T0, id: 'm' });
+  eq(s.sessions.m.items.map((it) => [it.ex, it.group]), [['incline', undefined], ['fly', undefined], ['bent', undefined], ['calves', undefined]]);
+  eq(s.sessions.m.items.map((it) => it.sets.length), [3, 2, 2, 2], 'every planned set again');
+});
+
+test('a day without a plan copies its last workout, skips and all', () => {
+  const s = W.startWorkout(log(), { type: 'pull', day: '2026-10-16', now: T0, id: 'n' });
+  eq(s.sessions.n.items.map((it) => it.ex), ['assisted', 'rows']);
 });
 
 test('exercise settings: changed, cleared; the name never goes blank', () => {

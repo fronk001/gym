@@ -237,34 +237,74 @@ function fitSets(sets, n) {
   return [...sets, ...Array.from({ length: n - sets.length }, () => ({ ...sets[sets.length - 1] }))];
 }
 
-// A new workout of `type` on `day`, laid out like the last one of that type:
-// same exercises, same order, supersets kept, every set pre-filled with what
-// was done, nothing ticked. A pending plan lays it out instead, its numbers
-// from each exercise's last time. `live`: being done now (else logged afterwards).
+// The last workout's items, copied: same order, supersets kept, every set
+// pre-filled with what was done, nothing ticked.
+const copied = (it) => ({
+  ex: it.ex,
+  ...(it.group ? { group: it.group } : {}),
+  // An exercise done without numbers (abs) still gets a set to tick.
+  sets: it.sets.length ? freshSets(it.sets, true) : [{ done: false }],
+});
+
+// A workout of a day with a plan (Fred, 6 Dec 2026: a skipped exercise must
+// not drop out of the next one). The plan says which exercises and how many
+// sets, so a planned exercise or set skipped once is back the next time. The
+// last workout says the order and the supersets, and an exercise Fred added
+// that the plan hasn't got stays for as long as he keeps doing it. A planned
+// exercise missing from the last workout comes back after the one before it in
+// the plan (after its whole superset). A new plan (`fresh`) is laid out as it
+// stands, with its New marks and notes. Numbers: each exercise's last time.
+function fromPlan(s, next, plan, prev, fresh) {
+  const want = plan.items.filter((p) => next.exercises[p.ex]);
+  const planned = new Map(want.map((p) => [p.ex, p]));
+  const order = [];
+  if (!fresh && prev) {
+    for (const it of prev.items) {
+      if (next.exercises[it.ex] && !order.some((o) => o.ex === it.ex)) order.push({ ex: it.ex, group: it.group, it });
+    }
+  }
+  want.forEach((p, k) => {
+    if (order.some((o) => o.ex === p.ex)) return;
+    let at = 0;
+    for (let j = k - 1; j >= 0; j -= 1) {
+      const i = order.findIndex((o) => o.ex === want[j].ex);
+      if (i < 0) continue;
+      at = i + 1;
+      const g = order[i].group;
+      if (g) while (at < order.length && order[at].group === g) at += 1;
+      break;
+    }
+    order.splice(at, 0, { ex: p.ex, group: fresh ? p.group : undefined });
+  });
+  const items = order.map((o) => {
+    const p = planned.get(o.ex);
+    if (!p) return copied(o.it);
+    const last = lastTime(s, p.ex);
+    return {
+      ex: p.ex,
+      ...(o.group ? { group: o.group } : {}),
+      ...(fresh && p.isNew ? { isNew: true } : {}),
+      ...(fresh && p.note ? { note: p.note } : {}),
+      sets: fitSets(last ? freshSets(last.item.sets, true) : [], p.sets),
+    };
+  });
+  // A superset left with one exercise is just an exercise.
+  for (const it of items) if (it.group && items.filter((o) => o.group === it.group).length < 2) delete it.group;
+  return items;
+}
+
+// A new workout of `type` on `day`: from the day's plan if it has one (see
+// fromPlan), else laid out like the last workout of that type. `live`: being
+// done now (else logged afterwards).
 export function startWorkout(s, { type, day, now, id = newSessionId(day), live = true }) {
   const next = clone(s);
   const prev = lastOfType(s, type);
-  const plan = pendingPlan(s, type);
+  const plan = (typeOf(s, type) || {}).plan;
+  const fresh = !!plan && pendingPlan(s, type) === plan;
   const items = plan
-    ? plan.items.filter((p) => next.exercises[p.ex]).map((p) => {
-      const last = lastTime(s, p.ex);
-      return {
-        ex: p.ex,
-        ...(p.group ? { group: p.group } : {}),
-        ...(p.isNew ? { isNew: true } : {}),
-        ...(p.note ? { note: p.note } : {}),
-        sets: fitSets(last ? freshSets(last.item.sets, true) : [], p.sets),
-      };
-    })
-    : prev
-      ? prev.items.filter((it) => next.exercises[it.ex]).map((it) => ({
-        ex: it.ex,
-        ...(it.group ? { group: it.group } : {}),
-        // An exercise done without numbers (abs) still gets a set to tick.
-        sets: it.sets.length ? freshSets(it.sets, true) : [{ done: false }],
-      }))
-      : [];
-  next.sessions[id] = { day, type, open: true, startedAt: now, items, ...(plan ? { fromPlan: plan.since } : {}), ...(live ? {} : { late: true }) };
+    ? fromPlan(s, next, plan, prev, fresh)
+    : prev ? prev.items.filter((it) => next.exercises[it.ex]).map(copied) : [];
+  next.sessions[id] = { day, type, open: true, startedAt: now, items, ...(fresh ? { fromPlan: plan.since } : {}), ...(live ? {} : { late: true }) };
   // Starting is going: Life Hub ticks Gym for the day straight away (Fred, 16 Oct).
   markDay(next, next.sessions[id], now, live);
   return next;

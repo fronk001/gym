@@ -6,7 +6,7 @@
 // be pure and idempotent: two devices doing it must agree, and a step only
 // touches what is still in its old shape. Bump VERSION with each step.
 
-export const VERSION = 3;
+export const VERSION = 4;
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -74,6 +74,23 @@ const UNPAIRED = {
   ],
 };
 
+// 6 Dec 2026, Fred: the military press had been stuck at 25 kg x 8 since
+// 6 Oct, so the DB shoulder press takes its place (each arm on its own), 8-12
+// reps. To keep the visit as long as before, the rope pushdowns go and the
+// overhead extension drops to 2 sets: the triceps work in all three presses.
+export const PUSH_DEC = {
+  since: '2026-12-06',
+  items: [
+    { ex: 'incline-db-chest-press', sets: 4 },
+    { ex: 'db-bench-press', sets: 4 },
+    { ex: 'db-shoulder-press', sets: 3, isNew: true, note: 'Replaces the military press: 8-12 reps, heavier at 12' },
+    { ex: 'db-side-delt-raises', sets: 4 },
+    { ex: 'bent-over-fly-s', sets: 3 },
+    { ex: 'triceps-overhead-extension', sets: 2 },
+    { ex: 'standing-calf-raises', sets: 4 },
+  ],
+};
+
 const STEPS = {
   2(s) {
     // Fred's own log only (the demo and an empty log have other exercises).
@@ -93,6 +110,14 @@ const STEPS = {
       const started = Object.values(s.sessions || {}).some((x) => x.type === t.id && x.fromPlan === plan.since);
       if (!started) plan.items = clone(UNPAIRED[t.id]);
     }
+  },
+  4(s) {
+    // Fred's own log only, and only a push plan older than this one.
+    if (!s.exercises || !s.exercises['incline-db-chest-press'] || !Array.isArray(s.types)) return;
+    const push = s.types.find((t) => t.id === 'push');
+    if (!push || (push.plan && push.plan.since >= PUSH_DEC.since)) return;
+    if (!s.exercises['db-shoulder-press']) s.exercises['db-shoulder-press'] = { name: 'DB Shoulder Press' };
+    push.plan = clone(PUSH_DEC);
   },
 };
 
