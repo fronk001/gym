@@ -184,6 +184,10 @@ on the laptop first, with "Start an empty log" behind a confirm.
   with music, silent on mute); the bar turns green and flashes. Only for
   today's live workouts. Wake Lock while a live workout is on screen.
 - New service-worker versions never reload mid-workout or mid-typing.
+  So a workout started in the first seconds after opening runs on the old copy
+  (Fred's push of 7 Dec did). The bottom of Home says **"App updated <time>"**:
+  the commit time build.py stamps into `<meta name="app-built">` (8 Dec 2026),
+  so Fred can check his phone against the latest push. Empty on the dev server.
 - `sw.js` caches as `gym-<version>` and refills itself on a miss: Mongolian's
   sw.js deletes every other cache on the origin when it updates (fix offered
   as a separate task, 16 Oct).

@@ -65,8 +65,19 @@ export function syncButton(st, open = false) {
 
 const signOutLink = '<button data-act="sign-out">Sign out</button>';
 
+// When the copy on this device was published (build.py stamps it; empty on the
+// laptop's dev server): Fred checks his phone has the latest one (8 Dec 2026).
+function builtLine() {
+  const meta = document.querySelector('meta[name=app-built]');
+  const at = meta && meta.content ? new Date(meta.content) : null;
+  if (!at || Number.isNaN(+at)) return '';
+  const when = at.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+  return `<p class="built">App updated ${esc(when)}</p>`;
+}
+
 export function accountLine(st) {
-  return st.email ? `<footer class="acct">Signed in as ${esc(st.email)} · ${signOutLink}</footer>` : '';
+  const who = st.email ? `<footer class="acct">Signed in as ${esc(st.email)} · ${signOutLink}${builtLine()}</footer>` : '';
+  return who || builtLine();
 }
 
 // Before this device has any data: first visit on the phone.

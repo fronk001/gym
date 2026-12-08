@@ -299,6 +299,7 @@ body.resting .page { padding-bottom: calc(110px + env(safe-area-inset-bottom)); 
 .sync-card p.who { font-size: 13px; }
 
 .acct { font-size: 13px; color: var(--muted); text-align: center; margin-top: auto; }
+.built { font-size: 12px; color: var(--muted); text-align: center; margin: 6px 0 0; }
 .acct button {
   padding: 8px 2px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
   text-decoration: underline; text-underline-offset: 3px;
