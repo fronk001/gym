@@ -1,7 +1,7 @@
 // Upgrading a log written by older code: the efficient plan of 27 Oct 2026.
 
 import { test, eq } from './harness.js';
-import { migrate, VERSION, PUSH_DEC, PUSH_DEC8, SKI } from '../src/core/migrate.js';
+import { migrate, VERSION, PUSH_DEC, PUSH_DEC8, SKI, SKI_UNTIL } from '../src/core/migrate.js';
 import * as W from '../src/core/workout.js';
 
 // Enough of Fred's log to be recognised as his.
@@ -71,15 +71,15 @@ test('8 Dec: ski legs join the rotation after back day until 3 Jan, once', () =>
   delete v4.exercises['wall-sit'];
   const m = migrate(v4);
   eq(m.types.map((t) => t.id), ['legs', 'push', 'pull', 'ski']);
-  eq(m.types[3], SKI);
+  eq(m.types[3], { ...SKI, until: SKI_UNTIL }, 'until Mon 4 Jan (he leaves Fri 8 Jan)');
   eq(m.exercises['wall-sit'], { name: 'Wall Sit', rest: 60 });
   eq(migrate({ ...m, version: 4 }).types.length, 4, 'never a second one');
   // The rotation: after back day the ski legs, then legs; after 3 Jan straight back to legs.
   m.sessions['2026-12-09~a'] = { day: '2026-12-09', type: 'pull', items: [{ ex: 'abs', sets: [{ r: 10 }] }] };
   eq(W.nextType(m, '2026-12-10'), 'ski');
-  eq(W.activeTypes(m, '2027-01-03').length, 4);
-  eq(W.nextType(m, '2027-01-04'), 'legs');
-  eq(W.activeTypes(m, '2027-01-04').map((t) => t.id), ['legs', 'push', 'pull']);
+  eq(W.activeTypes(m, '2027-01-04').length, 4);
+  eq(W.nextType(m, '2027-01-05'), 'legs');
+  eq(W.activeTypes(m, '2027-01-05').map((t) => t.id), ['legs', 'push', 'pull']);
   m.sessions['2026-12-11~a'] = { day: '2026-12-11', type: 'ski', items: [{ ex: 'abs', sets: [{ r: 10 }] }] };
   eq(W.nextType(m, '2026-12-12'), 'legs');
   eq(W.nextType(m, '2027-01-05'), 'legs', 'a ski workout after the trip: skipped, back day before it counts');

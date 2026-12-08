@@ -6,7 +6,7 @@
 // be pure and idempotent: two devices doing it must agree, and a step only
 // touches what is still in its old shape. Bump VERSION with each step.
 
-export const VERSION = 6;
+export const VERSION = 7;
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -133,6 +133,10 @@ export const PUSH_DEC8 = {
   ],
 };
 
+// 8 Dec 2026, Fred: he leaves on Fri 8 Jan (3 days of skiing). The last ski
+// legs may be Mon 4 Jan, so his legs are fresh on the slopes.
+export const SKI_UNTIL = '2027-01-04';
+
 const STEPS = {
   2(s) {
     // Fred's own log only (the demo and an empty log have other exercises).
@@ -175,6 +179,10 @@ const STEPS = {
     if (!s.exercises.dips) s.exercises.dips = { name: 'Weighted Dips' };
     if (!s.exercises['db-chest-fly-s']) s.exercises['db-chest-fly-s'] = { name: 'DB Chest Fly’s' };
     push.plan = clone(PUSH_DEC8);
+  },
+  7(s) {
+    const ski = Array.isArray(s.types) && s.types.find((t) => t.id === SKI.id);
+    if (ski && ski.until === SKI.until) ski.until = SKI_UNTIL;
   },
 };
 
