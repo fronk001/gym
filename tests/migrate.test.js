@@ -1,7 +1,7 @@
 // Upgrading a log written by older code: the efficient plan of 27 Oct 2026.
 
 import { test, eq } from './harness.js';
-import { migrate, VERSION, PUSH_DEC } from '../src/core/migrate.js';
+import { migrate, VERSION, PUSH_DEC, SKI } from '../src/core/migrate.js';
 import * as W from '../src/core/workout.js';
 
 // Enough of Fred's log to be recognised as his.
@@ -16,7 +16,7 @@ test('the efficient plan reaches Fred’s log once: two new exercises, a plan on
   eq(s.version, VERSION);
   eq(s.exercises['standing-calf-raises'], { name: 'Standing Calf Raises' });
   eq(s.exercises['romanian-deadlift'], { name: 'Romanian Deadlift' });
-  eq(s.types.map((t) => [t.id, t.plan.since, t.plan.items.length]), [['legs', '2026-10-27', 6], ['push', '2026-12-06', 7], ['pull', '2026-10-27', 7]]);
+  eq(s.types.map((t) => [t.id, t.plan.since, t.plan.items.length]), [['legs', '2026-10-27', 6], ['push', '2026-12-06', 7], ['pull', '2026-10-27', 7], ['ski', '2026-12-08', 6]]);
   eq(s.types[1].plan.items.filter((p) => p.isNew).map((p) => p.ex), ['db-shoulder-press']);
   eq(s.types.some((t) => t.plan.items.some((p) => p.group)), false, 'no pairs: Fred makes his own supersets');
   eq(migrate(s), s, 'run again: nothing changes');
@@ -32,7 +32,7 @@ test('the paired plan of a day already started from keeps its pairs; the others 
   for (const t of v2.types) t.plan.items = paired(t.plan.items);
   v2.sessions['2026-10-27~a'] = { day: '2026-10-27', type: 'legs', open: true, fromPlan: '2026-10-27', items: [] };
   const m = migrate(v2);
-  eq(m.types.map((t) => [t.id, t.plan.items.some((p) => p.group)]), [['legs', true], ['push', false], ['pull', false]]);
+  eq(m.types.slice(0, 3).map((t) => [t.id, t.plan.items.some((p) => p.group)]), [['legs', true], ['push', false], ['pull', false]]);
   eq(m.sessions, v2.sessions, 'workouts are never touched');
 });
 
@@ -62,4 +62,25 @@ test('6 Dec: the DB shoulder press replaces the military press on push day, a se
   eq(W.pendingPlan(m, 'push'), m.types[1].plan, 'the next push is laid out from it, the press marked New');
   const kept = { ...v3, exercises: { ...v3.exercises, 'db-shoulder-press': { name: 'DB shoulder press', rest: 120 } } };
   eq(migrate(kept).exercises['db-shoulder-press'], { name: 'DB shoulder press', rest: 120 }, 'his own exercise kept as it is');
+});
+
+test('8 Dec: ski legs join the rotation after back day until 3 Jan, once', () => {
+  const v4 = migrate(fredsLog());
+  v4.version = 4;
+  v4.types = v4.types.filter((t) => t.id !== 'ski');
+  delete v4.exercises['wall-sit'];
+  const m = migrate(v4);
+  eq(m.types.map((t) => t.id), ['legs', 'push', 'pull', 'ski']);
+  eq(m.types[3], SKI);
+  eq(m.exercises['wall-sit'], { name: 'Wall Sit', rest: 60 });
+  eq(migrate({ ...m, version: 4 }).types.length, 4, 'never a second one');
+  // The rotation: after back day the ski legs, then legs; after 3 Jan straight back to legs.
+  m.sessions['2026-12-09~a'] = { day: '2026-12-09', type: 'pull', items: [{ ex: 'abs', sets: [{ r: 10 }] }] };
+  eq(W.nextType(m, '2026-12-10'), 'ski');
+  eq(W.activeTypes(m, '2027-01-03').length, 4);
+  eq(W.nextType(m, '2027-01-04'), 'legs');
+  eq(W.activeTypes(m, '2027-01-04').map((t) => t.id), ['legs', 'push', 'pull']);
+  m.sessions['2026-12-11~a'] = { day: '2026-12-11', type: 'ski', items: [{ ex: 'abs', sets: [{ r: 10 }] }] };
+  eq(W.nextType(m, '2026-12-12'), 'legs');
+  eq(W.nextType(m, '2027-01-05'), 'legs', 'a ski workout after the trip: skipped, back day before it counts');
 });

@@ -6,7 +6,7 @@
 //   exercise  one exercise over time
 
 import {
-  best, countedSets, exerciseHistory, lastOfType, lastTime, nextType, openSession, pendingPlan, prIndex,
+  activeTypes, best, countedSets, exerciseHistory, lastOfType, lastTime, nextType, openSession, pendingPlan, prIndex,
   sessionList, typeOf, weekCount,
 } from '../core/workout.js';
 import { monthName } from '../core/dates.js';
@@ -62,8 +62,8 @@ function sessionRow(s, x, day) {
 
 export function renderHome({ s, day, sync, footer }) {
   const open = openSession(s);
-  const types = s.types;
-  const next = nextType(s);
+  const types = activeTypes(s, day);
+  const next = nextType(s, day);
   const order = [...types.slice(types.findIndex((t) => t.id === next)), ...types.slice(0, types.findIndex((t) => t.id === next))];
   const week = weekCount(s, day);
   const recent = sessionList(s).filter((x) => !x.archive && !x.open).reverse().slice(0, 6);

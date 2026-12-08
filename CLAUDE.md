@@ -24,6 +24,15 @@ Three days in rotation: **Legs & Abs** → **Chest, Shoulders & Triceps** →
 **Back & Biceps** (`types`, ids `legs push pull`). Home suggests the day after
 the last real workout's; the others are one tap away.
 
+**Ski legs (8 Dec 2026, migrate step 5, `SKI`).** Fred goes on winter sports
+in early January, so until then a fourth day **Ski Legs** (`id: 'ski'`,
+`until: '2027-01-03'`) follows back day: legs → push → pull → ski, each once a
+week at 4 visits. A day with `until` leaves the rotation and Home after that
+date (`activeTypes(s, day)`, `nextType(s, day)`); its workouts stay in the
+history. Its plan: leg press 15-20 slow, Bulgarian split squats and wall sit
+(new exercises; wall sit reps = seconds), leg extension, hamstring curl, abs.
+Change `until` with a migrate step if the trip date differs.
+
 **Planned days (27 Oct 2026).** A day may carry `plan: { since, items: [{ ex,
 sets, group?, isNew?, note? }] }` (`pendingPlan`). Until a workout laid out
 from it is finished (the session's `fromPlan` = the plan's `since`; a workout

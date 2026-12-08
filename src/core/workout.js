@@ -3,8 +3,9 @@
 // calls these only through data/store.js.
 //
 // State (localStorage `gym:v1`, online users/{uid}/gym/, see sync.js):
-//   types      the three training days, in rotation order; a day may carry a
-//              new `plan` for its next workout (pendingPlan, core/migrate.js)
+//   types      the training days, in rotation order; a day may carry a `plan`
+//              (pendingPlan, fromPlan, core/migrate.js) and an `until` day after
+//              which it leaves the rotation (activeTypes)
 //   exercises  { [id]: { name, setting?, note?, rest?, kind? } }
 //              kind: 'assisted' = the kg helps (assisted pull-ups): less is harder
 //   sessions   { [id]: { day, type, label?, archive?, open?, startedAt?, doneAt?, items } }
@@ -61,9 +62,16 @@ export function lastOfType(s, type, beforeId = null) {
   return pool.reverse().find((x) => !x.open && x.items.length) || null;
 }
 
-// The day after the last real workout's: legs → push → pull → legs.
-export function nextType(s) {
-  const order = (s.types || TYPES).map((t) => t.id);
+// The days in the rotation on `day`: a day with `until` (a temporary one,
+// like the ski legs before Fred's winter sports trip) drops out after that date.
+export function activeTypes(s, day = null) {
+  return (s.types || TYPES).filter((t) => !t.until || !day || day <= t.until);
+}
+
+// The day after the last real workout's: legs → push → pull → legs (→ ski legs
+// first while that is in the rotation). A workout of a day no longer in it is skipped.
+export function nextType(s, day = null) {
+  const order = activeTypes(s, day).map((t) => t.id);
   const last = sessionList(s).reverse().find((x) => counts(x) && order.includes(x.type) && !x.open);
   return last ? order[(order.indexOf(last.type) + 1) % order.length] : order[0];
 }

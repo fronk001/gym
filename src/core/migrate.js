@@ -6,7 +6,7 @@
 // be pure and idempotent: two devices doing it must agree, and a step only
 // touches what is still in its old shape. Bump VERSION with each step.
 
-export const VERSION = 4;
+export const VERSION = 5;
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -91,6 +91,29 @@ export const PUSH_DEC = {
   ],
 };
 
+// 8 Dec 2026, Fred: winter sports in about four weeks, so until then a second
+// legs day joins the rotation (legs → push → pull → ski legs: each once a week
+// at 4 visits). Not heavy like legs day: quads that hold out (higher reps,
+// slow on the way down), one leg at a time for balance, a held squat like the
+// ski stance, hamstrings to protect the knees, and abs.
+export const SKI = {
+  id: 'ski',
+  name: 'Ski Legs',
+  short: 'Ski legs',
+  until: '2027-01-03',
+  plan: {
+    since: '2026-12-08',
+    items: [
+      { ex: 'leg-press', sets: 4, note: 'Ski: 15-20 reps, 3 s on the way down' },
+      { ex: 'bulgarian-split-squats', sets: 3, isNew: true, note: 'Back foot on a bench, 10 each leg' },
+      { ex: 'wall-sit', sets: 3, isNew: true, note: 'Reps = seconds: 45-60 s, thighs level' },
+      { ex: 'leg-extension', sets: 3, note: 'Ski: 15-20 reps' },
+      { ex: 'prone-hamstring-curl', sets: 3, note: 'Protects the knees' },
+      { ex: 'abs', sets: 3 },
+    ],
+  },
+};
+
 const STEPS = {
   2(s) {
     // Fred's own log only (the demo and an empty log have other exercises).
@@ -118,6 +141,13 @@ const STEPS = {
     if (!push || (push.plan && push.plan.since >= PUSH_DEC.since)) return;
     if (!s.exercises['db-shoulder-press']) s.exercises['db-shoulder-press'] = { name: 'DB Shoulder Press' };
     push.plan = clone(PUSH_DEC);
+  },
+  5(s) {
+    if (!s.exercises || !s.exercises['incline-db-chest-press'] || !Array.isArray(s.types)) return;
+    if (s.types.some((t) => t.id === SKI.id)) return;
+    if (!s.exercises['bulgarian-split-squats']) s.exercises['bulgarian-split-squats'] = { name: 'Bulgarian Split Squats' };
+    if (!s.exercises['wall-sit']) s.exercises['wall-sit'] = { name: 'Wall Sit', rest: 60 };
+    s.types.push(clone(SKI));
   },
 };
 
