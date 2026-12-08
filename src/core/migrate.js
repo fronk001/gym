@@ -6,7 +6,7 @@
 // be pure and idempotent: two devices doing it must agree, and a step only
 // touches what is still in its old shape. Bump VERSION with each step.
 
-export const VERSION = 5;
+export const VERSION = 6;
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -114,6 +114,25 @@ export const SKI = {
   },
 };
 
+// 8 Dec 2026, Fred: his push of 7 Dec added weighted dips and DB flys, and
+// he wants them in the plan. Chest got the most sets of all, so to keep the
+// visit near an hour the incline and flat presses go to 3 sets each: 27 sets,
+// in his own order of 7 Dec. Nothing is New: he has done all of them.
+export const PUSH_DEC8 = {
+  since: '2026-12-08',
+  items: [
+    { ex: 'db-bench-press', sets: 3 },
+    { ex: 'db-shoulder-press', sets: 3, note: '8-12 reps, heavier at 12' },
+    { ex: 'dips', sets: 3 },
+    { ex: 'incline-db-chest-press', sets: 3 },
+    { ex: 'db-chest-fly-s', sets: 2 },
+    { ex: 'db-side-delt-raises', sets: 4 },
+    { ex: 'bent-over-fly-s', sets: 3 },
+    { ex: 'triceps-overhead-extension', sets: 2 },
+    { ex: 'standing-calf-raises', sets: 4 },
+  ],
+};
+
 const STEPS = {
   2(s) {
     // Fred's own log only (the demo and an empty log have other exercises).
@@ -148,6 +167,14 @@ const STEPS = {
     if (!s.exercises['bulgarian-split-squats']) s.exercises['bulgarian-split-squats'] = { name: 'Bulgarian Split Squats' };
     if (!s.exercises['wall-sit']) s.exercises['wall-sit'] = { name: 'Wall Sit', rest: 60 };
     s.types.push(clone(SKI));
+  },
+  6(s) {
+    if (!s.exercises || !s.exercises['incline-db-chest-press'] || !Array.isArray(s.types)) return;
+    const push = s.types.find((t) => t.id === 'push');
+    if (!push || (push.plan && push.plan.since >= PUSH_DEC8.since)) return;
+    if (!s.exercises.dips) s.exercises.dips = { name: 'Weighted Dips' };
+    if (!s.exercises['db-chest-fly-s']) s.exercises['db-chest-fly-s'] = { name: 'DB Chest Fly’s' };
+    push.plan = clone(PUSH_DEC8);
   },
 };
 

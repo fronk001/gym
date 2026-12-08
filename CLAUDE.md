@@ -58,6 +58,9 @@ reps, marked New) replaces the military press Fred had re-added and was stuck
 on (25 kg x 8 since 6 Oct); rope pushdowns out, overhead extension 3 -> 2, so
 still 24 sets. Fred's rep method: work up to the top of the range, then add
 weight; heavy compounds 8-12, small exercises up to 15.
+Step 6 (8 Dec, `PUSH_DEC8`): Fred's own push of 7 Dec added weighted `dips` and
+`db-chest-fly-s`, now in the plan in his order; incline and flat press 3 sets
+each to stay near an hour (27 sets). Nothing marked New.
 
 ## Run
 
